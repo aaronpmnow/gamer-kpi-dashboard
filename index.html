@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Office Arcade — Gamer KPI Dashboard</title>
+<style>
+  :root {
+    --bg: #f3f1eb;
+    --surface: #ffffff;
+    --surface-2: #eae7de;
+    --border: #d8d4c7;
+    --text: #1c1a15;
+    --text-muted: #6b675c;
+    --accent: #6a4cff;
+    --accent-soft: #ece7ff;
+    --high: #1e8e5a;
+    --high-bg: #dcf3e6;
+    --mid: #a06a00;
+    --mid-bg: #faecc9;
+    --low: #c23b3b;
+    --low-bg: #fbe1e1;
+    --shadow: 0 1px 2px rgba(28,26,21,0.06), 0 8px 24px -12px rgba(28,26,21,0.12);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14131a;
+      --surface: #1b1a24;
+      --surface-2: #232230;
+      --border: #322f40;
+      --text: #eeecf5;
+      --text-muted: #98939f;
+      --accent: #9b86ff;
+      --accent-soft: #2a2540;
+      --high: #4fd394;
+      --high-bg: #16332a;
+      --mid: #e8b954;
+      --mid-bg: #3a3018;
+      --low: #f27575;
+      --low-bg: #3a2020;
+      --shadow: 0 1px 2px rgba(0,0,0,0.4), 0 8px 28px -12px rgba(0,0,0,0.6);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14131a;
+    --surface: #1b1a24;
+    --surface-2: #232230;
+    --border: #322f40;
+    --text: #eeecf5;
+    --text-muted: #98939f;
+    --accent: #9b86ff;
+    --accent-soft: #2a2540;
+    --high: #4fd394;
+    --high-bg: #16332a;
+    --mid: #e8b954;
+    --mid-bg: #3a3018;
+    --low: #f27575;
+    --low-bg: #3a2020;
+    --shadow: 0 1px 2px rgba(0,0,0,0.4), 0 8px 28px -12px rgba(0,0,0,0.6);
+  }
+  :root[data-theme="light"] {
+    --bg: #f3f1eb;
+    --surface: #ffffff;
+    --surface-2: #eae7de;
+    --border: #d8d4c7;
+    --text: #1c1a15;
+    --text-muted: #6b675c;
+    --accent: #6a4cff;
+    --accent-soft: #ece7ff;
+    --high: #1e8e5a;
+    --high-bg: #dcf3e6;
+    --mid: #a06a00;
+    --mid-bg: #faecc9;
+    --low: #c23b3b;
+    --low-bg: #fbe1e1;
+    --shadow: 0 1px 2px rgba(28,26,21,0.06), 0 8px 24px -12px rgba(28,26,21,0.12);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 40px 24px 64px;
+  }
+
+  header.page {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 32px;
+  }
+  .eyebrow {
+    font-family: "SF Mono", ui-monospace, "Cascadia Code", Menlo, monospace;
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  h1 {
+    font-family: "Arial Narrow", "Helvetica Neue Condensed", "Segoe UI Semibold", sans-serif;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+    font-size: clamp(28px, 4vw, 40px);
+    margin: 0;
+    text-wrap: balance;
+  }
+  .sub {
+    color: var(--text-muted);
+    font-size: 14.5px;
+    max-width: 62ch;
+    line-height: 1.5;
+  }
+  .sample-flag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text-muted);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 4px 10px;
+    width: fit-content;
+    margin-top: 4px;
+  }
+  .sample-flag::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex: none;
+  }
+
+  /* KPI legend */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    margin-bottom: 28px;
+    padding: 12px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    color: var(--text-muted);
+  }
+  .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+  .dot.high { background: var(--high); }
+  .dot.mid { background: var(--mid); }
+  .dot.low { background: var(--low); }
+
+  /* Leaderboard table */
+  .board {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    margin-bottom: 40px;
+  }
+  .board-scroll { overflow-x: auto; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 760px;
+  }
+  thead th {
+    text-align: left;
+    font-family: "SF Mono", ui-monospace, monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    font-weight: 600;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  thead th.num, tbody td.num { text-align: center; }
+  tbody td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: var(--surface-2); }
+
+  .rank {
+    font-family: "SF Mono", ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+  .player {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    font-size: 14.5px;
+  }
+  .avatar {
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    color: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700;
+    font-family: "SF Mono", ui-monospace, monospace;
+    flex: none;
+  }
+
+  .pill {
+    display: inline-block;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    padding: 3px 9px;
+    border-radius: 100px;
+    text-transform: uppercase;
+  }
+  .pill.high { color: var(--high); background: var(--high-bg); }
+  .pill.mid  { color: var(--mid);  background: var(--mid-bg); }
+  .pill.low  { color: var(--low);  background: var(--low-bg); }
+
+  .score-cell {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    justify-content: flex-end;
+  }
+  .score-num {
+    font-family: "SF Mono", ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    font-size: 15px;
+  }
+  .score-bar {
+    width: 64px;
+    height: 6px;
+    background: var(--surface-2);
+    border-radius: 4px;
+    overflow: hidden;
+    flex: none;
+  }
+  .score-bar > span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    border-radius: 4px;
+  }
+  .tier {
+    font-family: "SF Mono", ui-monospace, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  th.tier-col, td.tier-cell { text-align: center; }
+
+  /* Player cards */
+  .cards-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .cards-head h2 {
+    font-family: "Arial Narrow", "Helvetica Neue Condensed", sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    font-size: 15px;
+    font-weight: 800;
+    margin: 0;
+    color: var(--text-muted);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 14px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .card-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .card-name { font-weight: 700; font-size: 14.5px; }
+  .card-role { font-size: 12px; color: var(--text-muted); }
+  .kpi-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .kpi-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12.5px;
+  }
+  .kpi-label { color: var(--text-muted); }
+  .card-total {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-top: 1px dashed var(--border);
+    padding-top: 10px;
+    margin-top: 2px;
+  }
+  .card-total .score-num { font-size: 18px; }
+
+  footer.note {
+    margin-top: 32px;
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.6;
+    border-top: 1px solid var(--border);
+    padding-top: 16px;
+  }
+  a { color: var(--accent); }
+
+  @media (max-width: 640px) {
+    .wrap { padding: 28px 16px 48px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="page">
+    <span class="eyebrow">Office Arcade · Season 1</span>
+    <h1>Gamer Ability Leaderboard</h1>
+    <p class="sub">Five KPIs, rated High / Medium / Low, rolled into one Total Gaming Ability score. Built as a demo — swap in your team's real names and ratings whenever you're ready.</p>
+    <span class="sample-flag">Sample roster · fictional data for demo purposes</span>
+  </header>
+
+  <div class="legend">
+    <div class="legend-item"><span class="dot high"></span> High = 3 pts</div>
+    <div class="legend-item"><span class="dot mid"></span> Medium = 2 pts</div>
+    <div class="legend-item"><span class="dot low"></span> Low = 1 pt</div>
+    <div class="legend-item" style="margin-left:auto;">Total = sum of 5 KPIs, max 15</div>
+  </div>
+
+  <div class="board">
+    <div class="board-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Rank</th>
+            <th>Player</th>
+            <th>Agility</th>
+            <th>Reaction Time</th>
+            <th>Speed</th>
+            <th>Critical Thinking</th>
+            <th>Style</th>
+            <th class="tier-col">Tier</th>
+            <th class="num" style="text-align:right;">Total</th>
+          </tr>
+        </thead>
+        <tbody id="board-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="cards-head">
+    <h2>Player Cards</h2>
+  </div>
+  <div class="grid" id="card-grid"></div>
+
+  <footer class="note">
+    Total Gaming Ability score = Agility + Reaction Time + Speed + Critical Thinking + Style, each scored High (3) / Medium (2) / Low (1), out of a possible 15.
+    Tiers — S: 13–15, A: 10–12, B: 7–9, C: 5–6. Names and ratings on this page are placeholders for layout/demo purposes only.
+  </footer>
+</div>
+
+<script>
+  const PLAYERS = [
+    { name: "Dana M.",  role: "Fighting games", agility: "high", reaction: "high", speed: "mid",  critical: "high", style: "high" },
+    { name: "Marcus T.", role: "FPS / shooters", agility: "mid",  reaction: "high", speed: "high", critical: "mid",  style: "mid"  },
+    { name: "Priya K.",  role: "Strategy / RTS", agility: "low",  reaction: "mid",  speed: "low",  critical: "high", style: "mid"  },
+    { name: "Elena V.",  role: "Racing games",   agility: "high", reaction: "mid",  speed: "high", critical: "mid",  style: "high" },
+    { name: "Sam O.",    role: "Platformers",    agility: "high", reaction: "mid",  speed: "mid",  critical: "low",  style: "mid"  },
+    { name: "Jules R.",  role: "Party games",    agility: "mid",  reaction: "low",  speed: "mid",  critical: "mid",  style: "high" },
+  ];
+
+  const POINTS = { high: 3, mid: 2, low: 1 };
+  const LABEL = { high: "High", mid: "Medium", low: "Low" };
+  const KPIS = [
+    { key: "agility",  label: "Agility" },
+    { key: "reaction",  label: "Reaction Time" },
+    { key: "speed",     label: "Speed" },
+    { key: "critical",  label: "Critical Thinking" },
+    { key: "style",     label: "Style" },
+  ];
+
+  function totalOf(p) {
+    return KPIS.reduce((sum, k) => sum + POINTS[p[k.key]], 0);
+  }
+  function tierOf(total) {
+    if (total >= 13) return "S";
+    if (total >= 10) return "A";
+    if (total >= 7)  return "B";
+    return "C";
+  }
+  function initials(name) {
+    return name.split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
+  }
+
+  const ranked = PLAYERS
+    .map(p => ({ ...p, total: totalOf(p) }))
+    .sort((a, b) => b.total - a.total);
+
+  const boardBody = document.getElementById("board-body");
+  ranked.forEach((p, i) => {
+    const tr = document.createElement("tr");
+    const pct = Math.round((p.total / 15) * 100);
+    tr.innerHTML = `
+      <td class="rank">#${i + 1}</td>
+      <td><span class="player"><span class="avatar">${initials(p.name)}</span>${p.name}</span></td>
+      ${KPIS.map(k => `<td><span class="pill ${p[k.key]}">${LABEL[p[k.key]]}</span></td>`).join("")}
+      <td class="tier-cell"><span class="tier">${tierOf(p.total)}-Tier</span></td>
+      <td class="num">
+        <div class="score-cell">
+          <div class="score-bar"><span style="width:${pct}%"></span></div>
+          <span class="score-num">${p.total}/15</span>
+        </div>
+      </td>
+    `;
+    boardBody.appendChild(tr);
+  });
+
+  const grid = document.getElementById("card-grid");
+  ranked.forEach(p => {
+    const card = document.createElement("div");
+    card.className = "card";
+    card.innerHTML = `
+      <div class="card-top">
+        <span class="avatar">${initials(p.name)}</span>
+        <div>
+          <div class="card-name">${p.name}</div>
+          <div class="card-role">${p.role}</div>
+        </div>
+      </div>
+      <div class="kpi-list">
+        ${KPIS.map(k => `
+          <div class="kpi-row">
+            <span class="kpi-label">${k.label}</span>
+            <span class="pill ${p[k.key]}">${LABEL[p[k.key]]}</span>
+          </div>
+        `).join("")}
+      </div>
+      <div class="card-total">
+        <span class="tier">${tierOf(p.total)}-Tier</span>
+        <span class="score-num">${p.total}<span style="color:var(--text-muted);font-weight:500;">/15</span></span>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+</script>
+</body>
+</html>
